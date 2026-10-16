@@ -34,4 +34,22 @@ class GlucoseRepositoryTest {
         // +8 mg/dL over 5 min = +1.6 mg/dL/min -> FORTY_FIVE_UP
         assertEquals(TrendArrow.FORTY_FIVE_UP, GlucoseRepository.currentReading.value?.trend)
     }
+
+    @Test
+    fun `does not advance timestamp on rapid 30s re-post with identical glucose value`() {
+        val first = GlucoseReading(120, "120", TrendArrow.FLAT, 1_000_000L)
+        GlucoseRepository.updateReading(first)
+
+        // 30s later, G7 re-posts notification with identical 120 mg/dL
+        val rapidRepost = GlucoseReading(120, "120", TrendArrow.FLAT, 1_030_000L)
+        GlucoseRepository.updateReading(rapidRepost)
+
+        // Timestamp must remain 1_000_000L until ~5 min sensor interval elapses
+        assertEquals(1_000_000L, GlucoseRepository.currentReading.value?.timestampMillis)
+
+        // At 5 minutes (300_000ms), a genuine new sensor reading of 120 mg/dL DOES advance timestamp
+        val fiveMinUpdate = GlucoseReading(120, "120", TrendArrow.FLAT, 1_300_000L)
+        GlucoseRepository.updateReading(fiveMinUpdate)
+        assertEquals(1_300_000L, GlucoseRepository.currentReading.value?.timestampMillis)
+    }
 }

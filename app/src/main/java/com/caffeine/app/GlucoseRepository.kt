@@ -15,11 +15,16 @@ object GlucoseRepository {
     private val _currentReading = MutableStateFlow<GlucoseReading?>(null)
     val currentReading: StateFlow<GlucoseReading?> = _currentReading.asStateFlow()
 
+    private const val MIN_SAME_VALUE_UPDATE_MS = 4 * 60_000L
+
     fun updateReading(reading: GlucoseReading, prefs: SharedPreferences? = null) {
         val prev = _currentReading.value
+        val elapsedMs = if (prev != null) reading.timestampMillis - prev.timestampMillis else Long.MAX_VALUE
+        val isRapidSameValueRepost = prev != null && prev.mgDl == reading.mgDl && elapsedMs in 0 until MIN_SAME_VALUE_UPDATE_MS
+
         val resolvedTrend = when {
             reading.trend != TrendArrow.UNKNOWN -> reading.trend
-            prev != null && prev.mgDl == reading.mgDl && (reading.timestampMillis - prev.timestampMillis) < 5 * 60_000L ->
+            prev != null && prev.mgDl == reading.mgDl && elapsedMs < 5 * 60_000L ->
                 prev.trend
             prev != null ->
                 DexcomNotificationParser.calculateTrendFromDelta(
@@ -30,7 +35,13 @@ object GlucoseRepository {
             else -> TrendArrow.UNKNOWN
         }
 
-        val updated = reading.copy(trend = resolvedTrend)
+        val resolvedTimestamp = if (isRapidSameValueRepost && prev != null) {
+            prev.timestampMillis
+        } else {
+            reading.timestampMillis
+        }
+
+        val updated = reading.copy(trend = resolvedTrend, timestampMillis = resolvedTimestamp)
         _currentReading.value = updated
 
         prefs?.edit()?.apply {

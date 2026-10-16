@@ -90,4 +90,21 @@ class DexcomNotificationParserTest {
         val reading = GlucoseReading(mgDl = 110, displayValue = "110", trend = TrendArrow.FLAT, timestampMillis = 1_000_000L)
         assertTrue(reading.isStale(1_000_000L + 11 * 60_000L))
     }
+
+    @Test
+    fun `does not parse LOW or HIGH when only arrow symbols are stripped from non-glucose text`() {
+        val nodes = listOf(
+            ViewNodeText(idName = "trend_label", text = "Falling slowly ↘", contentDescription = null)
+        )
+        assertNull(DexcomNotificationParser.parseNodes(nodes, timestampMillis = 1_000_000L))
+    }
+
+    @Test
+    fun `ignores standalone numbers in non-glucose nodes when glucose_value_text is absent`() {
+        val nodes = listOf(
+            ViewNodeText(idName = "alert_text", text = "Next alarm in 45 min", contentDescription = null),
+            ViewNodeText(idName = "iob_text", text = "42", contentDescription = null)
+        )
+        assertNull(DexcomNotificationParser.parseNodes(nodes, timestampMillis = 1_000_000L))
+    }
 }

@@ -59,9 +59,10 @@ object DexcomNotificationParser {
             }
         }
 
-        // Pass 2: If no explicit ID or unit matched, check standalone numbers on nodes that aren't time/IOB
+        // Pass 2: If no explicit ID or unit matched, check standalone numbers on nodes whose ID is null (custom RemoteViews without explicit IDs)
         if (extractedMgDl == null) {
             for (node in nodes) {
+                if (node.idName != null && !node.idName.contains("glucose_value", ignoreCase = true)) continue
                 val rawText = node.text?.replace('\u00A0', ' ')?.replace("\u2060", "")?.trim() ?: continue
                 val parsed = extractGlucoseFromText(rawText, allowStandalone = true)
                 if (parsed != null) {

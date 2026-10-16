@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -91,25 +90,22 @@ private fun ActiveGlucoseDisplay(reading: GlucoseReading, nowMillis: Long) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
+        Text(
+            text = reading.displayValue,
+            color = primaryColor,
+            fontSize = 148.sp,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+            textDecoration = if (isStale) TextDecoration.LineThrough else TextDecoration.None
+        )
+        if (reading.trend != TrendArrow.UNKNOWN) {
             Text(
-                text = reading.displayValue,
+                text = reading.trend.symbol,
                 color = primaryColor,
-                fontSize = 148.sp,
-                fontWeight = FontWeight.Black,
-                textDecoration = if (isStale) TextDecoration.LineThrough else TextDecoration.None
+                fontSize = 112.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
-            if (reading.trend != TrendArrow.UNKNOWN) {
-                Text(
-                    text = " ${reading.trend.symbol}",
-                    color = primaryColor,
-                    fontSize = 112.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
 
         Text(

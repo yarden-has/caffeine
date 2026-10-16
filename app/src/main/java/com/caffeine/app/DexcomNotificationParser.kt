@@ -54,7 +54,10 @@ object DexcomNotificationParser {
             }
 
             if (extractedTrend == TrendArrow.UNKNOWN) {
-                extractedTrend = parseTrend(node.contentDescription).takeIf { it != TrendArrow.UNKNOWN }
+                val isHardcodedDexcomArrowDesc = node.idName?.startsWith("arrow_icon", ignoreCase = true) == true
+                val descToParse = if (isHardcodedDexcomArrowDesc) null else node.contentDescription
+                extractedTrend = parseTrend(node.drawableResName).takeIf { it != TrendArrow.UNKNOWN }
+                    ?: parseTrend(descToParse).takeIf { it != TrendArrow.UNKNOWN }
                     ?: parseTrend(node.text)
             }
         }
@@ -128,19 +131,42 @@ object DexcomNotificationParser {
         val s = raw.trim()
 
         return when {
-            s.contains("↑↑") || s.contains("⇈") || s.contains("rising quickly", ignoreCase = true) || s.contains("doubleUp", ignoreCase = true) ->
+            s.contains("↑↑") || s.contains("⇈") ||
+                s.contains("rising quickly", ignoreCase = true) ||
+                s.contains("rising_rapidly", ignoreCase = true) ||
+                s.contains("doubleUp", ignoreCase = true) ->
                 TrendArrow.DOUBLE_UP
-            s.contains("↓↓") || s.contains("⇊") || s.contains("falling quickly", ignoreCase = true) || s.contains("doubleDown", ignoreCase = true) ->
+            s.contains("↓↓") || s.contains("⇊") ||
+                s.contains("falling quickly", ignoreCase = true) ||
+                s.contains("falling_rapidly", ignoreCase = true) ||
+                s.contains("doubleDown", ignoreCase = true) ->
                 TrendArrow.DOUBLE_DOWN
-            s.contains("↗") || s.contains("rising slowly", ignoreCase = true) || s.contains("fortyFiveUp", ignoreCase = true) || s.contains("slightly rising", ignoreCase = true) ->
+            s.contains("↗") ||
+                s.contains("rising slowly", ignoreCase = true) ||
+                s.contains("rising_slowly", ignoreCase = true) ||
+                s.contains("fortyFiveUp", ignoreCase = true) ||
+                s.contains("slightly rising", ignoreCase = true) ->
                 TrendArrow.FORTY_FIVE_UP
-            s.contains("↘") || s.contains("falling slowly", ignoreCase = true) || s.contains("fortyFiveDown", ignoreCase = true) || s.contains("slightly falling", ignoreCase = true) ->
+            s.contains("↘") ||
+                s.contains("falling slowly", ignoreCase = true) ||
+                s.contains("falling_slowly", ignoreCase = true) ||
+                s.contains("fortyFiveDown", ignoreCase = true) ||
+                s.contains("slightly falling", ignoreCase = true) ->
                 TrendArrow.FORTY_FIVE_DOWN
-            s.contains("↑") || s.contains("⇧") || s.equals("rising", ignoreCase = true) || s.contains("singleUp", ignoreCase = true) ->
+            s.contains("↑") || s.contains("⇧") ||
+                s.equals("rising", ignoreCase = true) ||
+                s.endsWith("_rising", ignoreCase = true) ||
+                s.contains("singleUp", ignoreCase = true) ->
                 TrendArrow.SINGLE_UP
-            s.contains("↓") || s.contains("⇩") || s.equals("falling", ignoreCase = true) || s.contains("singleDown", ignoreCase = true) ->
+            s.contains("↓") || s.contains("⇩") ||
+                s.equals("falling", ignoreCase = true) ||
+                s.endsWith("_falling", ignoreCase = true) ||
+                s.contains("singleDown", ignoreCase = true) ->
                 TrendArrow.SINGLE_DOWN
-            s.contains("→") || s.contains("⇨") || s.contains("steady", ignoreCase = true) || s.equals("flat", ignoreCase = true) ->
+            s.contains("→") || s.contains("⇨") ||
+                s.contains("steady", ignoreCase = true) ||
+                s.equals("flat", ignoreCase = true) ||
+                s.endsWith("_flat", ignoreCase = true) ->
                 TrendArrow.FLAT
             else -> TrendArrow.UNKNOWN
         }

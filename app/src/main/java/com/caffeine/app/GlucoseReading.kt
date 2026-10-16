@@ -32,5 +32,6 @@ data class GlucoseReading(
 data class ViewNodeText(
     val idName: String?,
     val text: String?,
-    val contentDescription: String?
+    val contentDescription: String?,
+    val drawableResName: String? = null
 )

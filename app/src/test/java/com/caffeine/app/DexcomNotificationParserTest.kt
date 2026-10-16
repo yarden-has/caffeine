@@ -107,4 +107,36 @@ class DexcomNotificationParserTest {
         )
         assertNull(DexcomNotificationParser.parseNodes(nodes, timestampMillis = 1_000_000L))
     }
+
+    @Test
+    fun `uses drawableResName over hardcoded down-arrow contentDescription on Dexcom G7 arrow_icon`() {
+        // Real Dexcom G7 notification payload from device:
+        // arrow_icon has hardcoded XML contentDescription " ↓ " even when setImageResource sets ic_trend_arrow_flat
+        val nodes = listOf(
+            ViewNodeText(idName = "glucose_value_text", text = "247", contentDescription = null),
+            ViewNodeText(
+                idName = "arrow_icon",
+                text = null,
+                contentDescription = " ↓ ",
+                drawableResName = "ic_trend_arrow_flat"
+            ),
+            ViewNodeText(idName = "glucose_unit_of_measure_text", text = "mg/\u2060dL", contentDescription = null)
+        )
+        val reading = DexcomNotificationParser.parseNodes(nodes, timestampMillis = 1_000_000L)
+        assertEquals(247, reading?.mgDl)
+        assertEquals(TrendArrow.FLAT, reading?.trend)
+
+        // And when arrow_icon has no drawableResName extracted, its hardcoded " ↓ " must be ignored in favor of delta
+        val prev = GlucoseReading(mgDl = 247, displayValue = "247", trend = TrendArrow.FLAT, timestampMillis = 1_000_000L)
+        val nodesWithoutDrawableName = listOf(
+            ViewNodeText(idName = "glucose_value_text", text = "247", contentDescription = null),
+            ViewNodeText(idName = "arrow_icon", text = null, contentDescription = " ↓ ")
+        )
+        val fallbackReading = DexcomNotificationParser.parseNodes(
+            nodes = nodesWithoutDrawableName,
+            timestampMillis = 1_000_000L + 5 * 60_000L,
+            previousReading = prev
+        )
+        assertEquals(TrendArrow.FLAT, fallbackReading?.trend)
+    }
 }
